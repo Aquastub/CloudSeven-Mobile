@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,16 +65,35 @@ fun AddonsScreen(
     title: String? = null,
     onBack: (() -> Unit)? = null,
 ) {
-    NuvioScreen(modifier = modifier) {
-        stickyHeader {
-            NuvioScreenHeader(
-                title = title ?: stringResource(Res.string.addon_title),
-                onBack = onBack,
-            ) {
+    var loginPageUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var loginPageTitle by rememberSaveable { mutableStateOf("") }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        NuvioScreen(modifier = Modifier.fillMaxSize()) {
+            stickyHeader {
+                NuvioScreenHeader(
+                    title = title ?: stringResource(Res.string.addon_title),
+                    onBack = onBack,
+                ) {
+                }
+            }
+            item {
+                AddonsSettingsPageContent(
+                    onOpenLoginPage = { url, addonTitle ->
+                        loginPageUrl = url
+                        loginPageTitle = addonTitle
+                    },
+                )
             }
         }
-        item {
-            AddonsSettingsPageContent()
+
+        loginPageUrl?.let { url ->
+            AddonLoginWebView(
+                modifier = Modifier.fillMaxSize(),
+                url = url,
+                title = loginPageTitle,
+                onClose = { loginPageUrl = null },
+            )
         }
     }
 }
@@ -82,13 +101,13 @@ fun AddonsScreen(
 @Composable
 internal fun AddonsSettingsPageContent(
     modifier: Modifier = Modifier,
+    onOpenLoginPage: (url: String, addonTitle: String) -> Unit = { _, _ -> },
 ) {
     LaunchedEffect(Unit) {
         AddonRepository.initialize()
     }
 
     val uiState by AddonRepository.uiState.collectAsStateWithLifecycle()
-    val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
     var addonUrl by rememberSaveable { mutableStateOf("") }
     var formMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -174,12 +193,11 @@ internal fun AddonsSettingsPageContent(
                     onEnabledChange = { enabled ->
                         AddonRepository.setAddonEnabled(addon.manifestUrl, enabled)
                     },
-                    onConfigureClick = if (showConfigureAction && !configureUrl.isNullOrBlank()) {
-                        {
-                            runCatching {
-                                uriHandler.openUri(configureUrl)
-                            }
-                        }
+                    onConfigureClick = if (
+                        showConfigureAction &&
+                        configureUrl.isHttpAddonPageUrl()
+                    ) {
+                        { onOpenLoginPage(configureUrl!!, addon.displayTitle) }
                     } else {
                         null
                     },
@@ -648,3 +666,7 @@ private fun String.toConfigureUrl(): String {
         "$base/configure"
     }
 }
+
+private fun String?.isHttpAddonPageUrl(): Boolean =
+    !isNullOrBlank() &&
+        (startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true))

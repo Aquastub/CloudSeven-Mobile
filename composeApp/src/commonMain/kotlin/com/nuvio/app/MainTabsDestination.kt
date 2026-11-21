@@ -17,8 +17,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -208,8 +211,16 @@ internal fun MainTabsDestination(
 
                 if (!usePillNav && isTabletLayout && !useNativeBottomTabs) {
                     val tabletNavBarScrollState = remember { NuvioNavBarScrollState().apply { collapse() } }
+                    var tvNavBarHasFocus by remember { mutableStateOf(false) }
                     FloatingNavigationBar(
-                        modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 416.dp),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .widthIn(max = 416.dp)
+                            // Keep the TV navigation in the focus tree, but hide its
+                            // glass bar whenever focus moves into the page content.
+                            .onFocusChanged { tvNavBarHasFocus = it.hasFocus }
+                            .focusGroup()
+                            .alpha(if (useTabletFloatingTabBar && !tvNavBarHasFocus) 0f else 1f),
                         scrollState = tabletNavBarScrollState,
                         hazeState = navBarHazeState,
                         contentPadding = PaddingValues(
