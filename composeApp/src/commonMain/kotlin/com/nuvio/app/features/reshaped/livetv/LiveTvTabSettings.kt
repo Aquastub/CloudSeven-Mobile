@@ -3,21 +3,20 @@ package com.nuvio.app.features.reshaped.livetv
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Reshaped-owned visibility setting for the Live TV root tab. */
+/** Reshaped Live TV is a first-class navigation destination, not an optional tab. */
 object LiveTvTabSettings {
-    private val mutableEnabled = MutableStateFlow(false)
+    private val mutableEnabled = MutableStateFlow(true)
     val enabled = mutableEnabled.asStateFlow()
-    private var loaded = false
 
     fun ensureLoaded() {
-        if (loaded) return
-        mutableEnabled.value = LiveTvStorage.loadTabEnabled()
-        loaded = true
+        // Keep the tab visible even when an older installation or synced settings document
+        // contains the former opt-out value.
+        mutableEnabled.value = true
     }
 
+    /** Compatibility for older sync documents; Live TV visibility is always enabled. */
     fun setEnabled(value: Boolean) {
-        ensureLoaded()
-        LiveTvStorage.saveTabEnabled(value)
-        mutableEnabled.value = value
+        mutableEnabled.value = true
+        LiveTvStorage.saveTabEnabled(true)
     }
 }
