@@ -23,7 +23,7 @@ This repository contains the mobile edition of NuvioTV Reshaped, also known in t
 Open **Settings > Nuvio Reshaped**. The options on this page are:
 
 - **Sync with Google.** Sync Reshaped settings and Live TV with your phone and TVs. Choose settings sync and Live TV sync separately, or use **Sync now**. Buffer size and volume boost stay per device.
-- **Live TV.** Enable the Live TV tab, where you can add M3U, Xtream or Stalker sources and browse channels with a programme guide.
+- **Live TV.** Always available in the navigation bar. Add M3U, Xtream or Stalker sources and browse channels with a programme guide.
 - **Library calendar.** Enable a calendar of saved movies and episode releases with exact dates.
 - **Subtitle AutoSync.** Align an add-on subtitle with embedded subtitles. Configure search thoroughness, timing tolerance and audio-based alignment, including the optional on-device English speech model.
 - **AutoSync bubble notifications.** Show AutoSync progress and results in an optional bubble.
