@@ -15,6 +15,7 @@ object LiveTvTabSettings {
     }
 
     /** Compatibility for older sync documents; Live TV visibility is always enabled. */
+    @Suppress("UNUSED_PARAMETER")
     fun setEnabled(value: Boolean) {
         mutableEnabled.value = true
         LiveTvStorage.saveTabEnabled(true)
