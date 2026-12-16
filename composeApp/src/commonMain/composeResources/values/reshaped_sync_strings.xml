@@ -21,6 +21,8 @@
     <string name="reshaped_sync_settings_description">AutoSync, pill navigation, the library calendar and more. Buffer size and volume boost stay per device</string>
     <string name="reshaped_sync_live_tv_title">Sync Live TV</string>
     <string name="reshaped_sync_live_tv_description">Your source and its login, favourites and the last channel</string>
+    <string name="reshaped_sync_addons_title">Sync addons</string>
+    <string name="reshaped_sync_addons_description">Installed addons, enabled states and order. Addon URLs can contain private configuration tokens, which will be stored in your Google Drive sync file.</string>
     <string name="reshaped_sync_now_title">Sync now</string>
     <string name="reshaped_sync_never">Not synced yet</string>
     <string name="reshaped_sync_just_now">Synced just now</string>
