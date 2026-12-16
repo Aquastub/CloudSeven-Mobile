@@ -162,7 +162,7 @@ internal fun ReshapedSyncSettingsSection(isTablet: Boolean) {
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun GoogleSignInDialog(controller: ReshapedSyncController, state: ReshapedSignInState) {
+internal fun GoogleSignInDialog(controller: ReshapedSyncController, state: ReshapedSignInState) {
     val clipboard = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
     BasicAlertDialog(onDismissRequest = controller::cancelSignIn) {
