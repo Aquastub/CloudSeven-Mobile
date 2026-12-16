@@ -190,6 +190,18 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
         scope.launch { sync(onlyIfChanged = false) }
     }
 
+    /** The profile picker action: opt in to the supported categories, then restore the account copy. */
+    override fun loadSyncedInfo() {
+        setSyncSettings(true)
+        setSyncLiveTv(true)
+        setSyncAddons(true)
+        if (GoogleAccount.isSignedIn(appContext)) {
+            syncNow()
+        } else {
+            startSignIn()
+        }
+    }
+
     private fun onForeground() {
         val now = SystemClock.elapsedRealtime()
         val firstStart = lastForegroundSyncMs == 0L
