@@ -38,6 +38,8 @@ import kotlin.time.Clock
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.reshaped_sync_account_title
+import nuvio.composeapp.generated.resources.reshaped_sync_addons_description
+import nuvio.composeapp.generated.resources.reshaped_sync_addons_title
 import nuvio.composeapp.generated.resources.reshaped_sync_failed_network
 import nuvio.composeapp.generated.resources.reshaped_sync_failed_newer
 import nuvio.composeapp.generated.resources.reshaped_sync_failed_signed_out
