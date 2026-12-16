@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reshaped_sync_section">Sync</string>
+    <string name="profile_load_synced_info">Load synced info</string>
+    <string name="profile_loading_synced_info">Loading synced info…</string>
     <string name="reshaped_sync_sign_in_title">Sync with Google</string>
     <string name="reshaped_sync_sign_in_description">Keep Reshaped settings and Live TV the same on your phone and TVs</string>
     <string name="reshaped_sync_not_configured">Google sign-in isn’t set up in this build</string>
