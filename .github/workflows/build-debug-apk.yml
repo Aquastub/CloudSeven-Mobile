@@ -1,7 +1,7 @@
 name: Build CloudSeven Debug APK
 
-# No secrets needed: debug builds are signed with the default Android debug key,
-# and CloudSeven runs in offline mode (no backend), so the Supabase/Trakt/etc. keys are not required.
+# Debug builds use the default Android debug key. Google Drive sync is configured only when
+# the RESHAPED_GOOGLE_TV_CLIENT_ID and RESHAPED_GOOGLE_TV_CLIENT_SECRET repository secrets exist.
 on:
   push:
   workflow_dispatch:
@@ -47,12 +47,17 @@ jobs:
           } >> "$HOME/.gradle/gradle.properties"
 
       - name: Create local properties
+        env:
+          RESHAPED_GOOGLE_TV_CLIENT_ID: ${{ secrets.RESHAPED_GOOGLE_TV_CLIENT_ID }}
+          RESHAPED_GOOGLE_TV_CLIENT_SECRET: ${{ secrets.RESHAPED_GOOGLE_TV_CLIENT_SECRET }}
         run: |
           cat > local.properties <<'PROPS'
           SIMKL_CLIENT_ID=dc20e0db975583b15096267cee79cd23b1f56d4bd301ce3c51e4a96a49c834a6
           SIMKL_REDIRECT_URI=nuvio://auth/simkl
           SIMKL_APP_NAME=nuvio
           INTRODB_API_URL=https://api.introdb.app/
+          echo "RESHAPED_GOOGLE_TV_CLIENT_ID=$RESHAPED_GOOGLE_TV_CLIENT_ID" >> local.properties
+          echo "RESHAPED_GOOGLE_TV_CLIENT_SECRET=$RESHAPED_GOOGLE_TV_CLIENT_SECRET" >> local.properties
           IMDB_RATINGS_API_BASE_URL=https://seriesgraph.com/
           IMDB_TAPFRAME_API_BASE_URL=https://imdb.tapframe.space/
           PROPS
