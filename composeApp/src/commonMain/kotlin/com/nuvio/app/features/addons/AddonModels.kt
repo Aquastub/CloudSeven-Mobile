@@ -72,6 +72,13 @@ data class ManagedAddon(
             }
 }
 
+data class SyncedAddon(
+    val manifestUrl: String,
+    val name: String? = null,
+    val enabled: Boolean = true,
+    val sortOrder: Int = 0,
+)
+
 data class AddonsUiState(
     val addons: List<ManagedAddon> = emptyList(),
 )
