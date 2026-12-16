@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +65,8 @@ import com.nuvio.app.core.ui.NuvioToastHost
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.features.membership.CosmeticEntitlement
 import com.nuvio.app.features.settings.MemberBrandWordmark
+import com.nuvio.app.features.settings.GoogleSignInDialog
+import com.nuvio.app.features.reshaped.sync.ReshapedSyncBridge
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
@@ -288,6 +291,8 @@ fun ProfileSelectionScreen(
                     )
                 }
 
+                ProfileSyncRestoreAction()
+
                 Spacer(modifier = Modifier.height(if (isTabletLayout) 0.dp else 32.dp))
             }
         }
@@ -318,6 +323,32 @@ fun ProfileSelectionScreen(
             onDismiss = { pinDialogProfile = null },
         )
     }
+}
+
+
+@Composable
+private fun ProfileSyncRestoreAction() {
+    val controller = ReshapedSyncBridge.controller ?: return
+    if (!controller.isConfigured) return
+
+    val status by controller.status.collectAsStateWithLifecycle()
+    val signIn by controller.signIn.collectAsStateWithLifecycle()
+
+    Button(
+        onClick = controller::loadSyncedInfo,
+        enabled = !status.running,
+        modifier = Modifier.padding(top = 12.dp),
+    ) {
+        Text(
+            text = stringResource(
+                if (status.running) Res.string.profile_loading_synced_info
+                else Res.string.profile_load_synced_info
+            ),
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+
+    signIn?.let { state -> GoogleSignInDialog(controller, state) }
 }
 
 @Composable
