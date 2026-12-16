@@ -15,7 +15,7 @@ data class ReshapedSyncStatus(
 /** Google's TV-style sign-in, done in the phone's browser: a code to paste at [verificationUrl]. */
 sealed interface ReshapedSignInState {
     data object Starting : ReshapedSignInState
-    data class Waiting(val userCode: String, val verificationUrl: String) : ReshapedSignInState
+    data class Waiting(val userCode: String, val verificationUrl: String, val qrCodePng: ByteArray? = null) : ReshapedSignInState
     /** [refused]: Google turned the request down (its reason in [detail]); else a network failure. */
     data class Failed(
         val declined: Boolean,
@@ -36,6 +36,7 @@ interface ReshapedSyncController {
     val email: StateFlow<String?>
     val syncSettings: StateFlow<Boolean>
     val syncLiveTv: StateFlow<Boolean>
+    val syncAddons: StateFlow<Boolean>
     val status: StateFlow<ReshapedSyncStatus>
     /** Null when no sign-in is in progress. */
     val signIn: StateFlow<ReshapedSignInState?>
@@ -45,7 +46,10 @@ interface ReshapedSyncController {
     fun signOut()
     fun setSyncSettings(enabled: Boolean)
     fun setSyncLiveTv(enabled: Boolean)
+    fun setSyncAddons(enabled: Boolean)
     fun syncNow()
+    /** Explicitly opts into all supported sync categories and loads the account's existing data. */
+    fun loadSyncedInfo()
 }
 
 object ReshapedSyncBridge {
