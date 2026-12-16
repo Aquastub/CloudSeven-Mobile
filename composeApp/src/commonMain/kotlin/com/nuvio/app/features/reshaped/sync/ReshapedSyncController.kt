@@ -48,6 +48,8 @@ interface ReshapedSyncController {
     fun setSyncLiveTv(enabled: Boolean)
     fun setSyncAddons(enabled: Boolean)
     fun syncNow()
+    /** Explicitly opts into all supported sync categories and loads the account's existing data. */
+    fun loadSyncedInfo()
 }
 
 object ReshapedSyncBridge {
