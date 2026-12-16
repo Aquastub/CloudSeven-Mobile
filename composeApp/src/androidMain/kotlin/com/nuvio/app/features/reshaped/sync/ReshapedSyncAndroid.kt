@@ -192,9 +192,14 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
 
     /** The profile picker action: opt in to the supported categories, then restore the account copy. */
     override fun loadSyncedInfo() {
-        setSyncSettings(true)
-        setSyncLiveTv(true)
-        setSyncAddons(true)
+        _syncSettings.value = true
+        _syncLiveTv.value = true
+        _syncAddons.value = true
+        prefs().edit()
+            .putBoolean(KEY_SETTINGS, true)
+            .putBoolean(KEY_LIVE_TV, true)
+            .putBoolean(KEY_ADDONS, true)
+            .apply()
         if (GoogleAccount.isSignedIn(appContext)) {
             syncNow()
         } else {
