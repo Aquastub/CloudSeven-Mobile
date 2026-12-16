@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.nuvio.app.features.reshaped.sync.ReshapedSignInState
 import com.nuvio.app.features.reshaped.sync.ReshapedSyncBridge
 import com.nuvio.app.features.reshaped.sync.ReshapedSyncController
@@ -75,6 +77,7 @@ internal fun ReshapedSyncSettingsSection(isTablet: Boolean) {
     val email by controller.email.collectAsStateWithLifecycle()
     val syncSettings by controller.syncSettings.collectAsStateWithLifecycle()
     val syncLiveTv by controller.syncLiveTv.collectAsStateWithLifecycle()
+    val syncAddons by controller.syncAddons.collectAsStateWithLifecycle()
     val status by controller.status.collectAsStateWithLifecycle()
     val signIn by controller.signIn.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
@@ -114,7 +117,14 @@ internal fun ReshapedSyncSettingsSection(isTablet: Boolean) {
                     isTablet = isTablet,
                     onCheckedChange = controller::setSyncLiveTv,
                 )
-                if (syncSettings || syncLiveTv) {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.reshaped_sync_addons_title),
+                    description = stringResource(Res.string.reshaped_sync_addons_description),
+                    checked = syncAddons,
+                    isTablet = isTablet,
+                    onCheckedChange = controller::setSyncAddons,
+                )
+                if (syncSettings || syncLiveTv || syncAddons) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.reshaped_sync_now_title),
                         description = when {
@@ -175,6 +185,13 @@ private fun GoogleSignInDialog(controller: ReshapedSyncController, state: Reshap
                     ReshapedSignInState.Starting -> DialogText(stringResource(Res.string.reshaped_sync_sign_in_starting))
                     is ReshapedSignInState.Waiting -> {
                         DialogText(stringResource(Res.string.reshaped_sync_phone_instruction))
+                        state.qrCodePng?.let { qr ->
+                            AsyncImage(
+                                model = qr,
+                                contentDescription = "Google sign-in QR code",
+                                modifier = Modifier.align(Alignment.CenterHorizontally).size(220.dp),
+                            )
+                        }
                         Text(
                             text = state.userCode,
                             modifier = Modifier.fillMaxWidth(),
