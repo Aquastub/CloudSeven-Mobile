@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reshaped_sync_section">Sync</string>
+    <string name="profile_load_synced_info">Load synced info</string>
+    <string name="profile_loading_synced_info">Loading synced info…</string>
     <string name="reshaped_sync_sign_in_title">Sync with Google</string>
     <string name="reshaped_sync_sign_in_description">Keep Reshaped settings and Live TV the same on your phone and TVs</string>
     <string name="reshaped_sync_not_configured">Google sign-in isn’t set up in this build</string>
@@ -21,6 +23,8 @@
     <string name="reshaped_sync_settings_description">AutoSync, pill navigation, the library calendar and more. Buffer size and volume boost stay per device</string>
     <string name="reshaped_sync_live_tv_title">Sync Live TV</string>
     <string name="reshaped_sync_live_tv_description">Your source and its login, favourites and the last channel</string>
+    <string name="reshaped_sync_addons_title">Sync addons</string>
+    <string name="reshaped_sync_addons_description">Installed addons, enabled states and order. Addon URLs can contain private configuration tokens, which will be stored in your Google Drive sync file.</string>
     <string name="reshaped_sync_now_title">Sync now</string>
     <string name="reshaped_sync_never">Not synced yet</string>
     <string name="reshaped_sync_just_now">Synced just now</string>

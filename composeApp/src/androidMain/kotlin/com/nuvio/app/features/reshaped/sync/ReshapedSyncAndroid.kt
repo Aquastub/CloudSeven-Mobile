@@ -3,10 +3,13 @@ package com.nuvio.app.features.reshaped.sync
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import com.nuvio.app.features.autosync.AutoSyncPreferencesRepository
+import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.addons.SyncedAddon
 import com.nuvio.app.features.autosync.bubble.AutoSyncBubbleToasts
 import com.nuvio.app.features.library.LibraryDisplaySettingsRepository
 import com.nuvio.app.features.pillnav.PillNavRepository
@@ -56,12 +59,14 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
     private const val PREFS = "nuvio_reshaped_sync"
     private const val KEY_SETTINGS = "sync_settings"
     private const val KEY_LIVE_TV = "sync_live_tv"
+    private const val KEY_ADDONS = "sync_addons"
     private const val KEY_LAST_SYNC = "last_sync_ms"
     private const val FOREGROUND_MIN_GAP_MS = 60_000L
     /** The first sync waits until the app has finished starting. */
     private const val START_DELAY_MS = 8_000L
     private const val SHARED = "settings/shared"
     private const val MOBILE = "settings/mobile"
+    private const val ADDONS = "addons"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -75,6 +80,8 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
     override val syncSettings: StateFlow<Boolean> = _syncSettings.asStateFlow()
     private val _syncLiveTv = MutableStateFlow(false)
     override val syncLiveTv: StateFlow<Boolean> = _syncLiveTv.asStateFlow()
+    private val _syncAddons = MutableStateFlow(false)
+    override val syncAddons: StateFlow<Boolean> = _syncAddons.asStateFlow()
     private val _status = MutableStateFlow(ReshapedSyncStatus())
     override val status: StateFlow<ReshapedSyncStatus> = _status.asStateFlow()
     private val _signIn = MutableStateFlow<ReshapedSignInState?>(null)
@@ -90,6 +97,7 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
         val prefs = prefs()
         _syncSettings.value = prefs.getBoolean(KEY_SETTINGS, false)
         _syncLiveTv.value = prefs.getBoolean(KEY_LIVE_TV, false)
+        _syncAddons.value = prefs.getBoolean(KEY_ADDONS, false)
         _status.value = ReshapedSyncStatus(lastSyncedAtMs = prefs.getLong(KEY_LAST_SYNC, 0L))
         GoogleAccount.ensureLoaded(appContext)
         ReshapedSyncBridge.controller = this
@@ -115,7 +123,11 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
         signInJob = scope.launch {
             try {
                 val code = GoogleAccount.requestDeviceCode()
-                _signIn.value = ReshapedSignInState.Waiting(code.userCode, code.verificationUrl)
+                val isTv = appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                val qrCode = if (isTv) {
+                    runCatching { GoogleQrCode.encode("${code.verificationUrl}?user_code=${code.userCode}") }.getOrNull()
+                } else null
+                _signIn.value = ReshapedSignInState.Waiting(code.userCode, code.verificationUrl, qrCode)
                 GoogleAccount.awaitSignIn(appContext, code)
                 driveFileId = null
                 baseFile().delete()
@@ -168,8 +180,31 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
         if (enabled) syncNow()
     }
 
+    override fun setSyncAddons(enabled: Boolean) {
+        _syncAddons.value = enabled
+        prefs().edit().putBoolean(KEY_ADDONS, enabled).apply()
+        if (enabled) syncNow()
+    }
+
     override fun syncNow() {
         scope.launch { sync(onlyIfChanged = false) }
+    }
+
+    /** The profile picker action: opt in to the supported categories, then restore the account copy. */
+    override fun loadSyncedInfo() {
+        _syncSettings.value = true
+        _syncLiveTv.value = true
+        _syncAddons.value = true
+        prefs().edit()
+            .putBoolean(KEY_SETTINGS, true)
+            .putBoolean(KEY_LIVE_TV, true)
+            .putBoolean(KEY_ADDONS, true)
+            .apply()
+        if (GoogleAccount.isSignedIn(appContext)) {
+            syncNow()
+        } else {
+            startSignIn()
+        }
     }
 
     private fun onForeground() {
@@ -186,13 +221,14 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
     private suspend fun sync(onlyIfChanged: Boolean) {
         val settingsOn = _syncSettings.value
         val liveTvOn = _syncLiveTv.value
-        if (!settingsOn && !liveTvOn) return
+        val addonsOn = _syncAddons.value
+        if (!settingsOn && !liveTvOn && !addonsOn) return
         if (!GoogleAccount.isConfigured || !GoogleAccount.isSignedIn(appContext)) return
         mutex.withLock {
             val base = readBase()
             // Settings and Live TV are read and changed on the main thread, as their screens do.
             val (settings, profileId, liveTv) = withContext(Dispatchers.Main) {
-                val settings = if (settingsOn) currentSettings() else emptyMap()
+                val settings = if (settingsOn || addonsOn) currentSettings(settingsOn, addonsOn) else emptyMap()
                 val profileId = if (liveTvOn) resolveLiveTvStorageProfileId() else null
                 Triple(settings, profileId, profileId?.let { currentLiveTv(it, base) }.orEmpty())
             }
@@ -205,7 +241,7 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
                 val now = SyncDoc.stampTime(System.currentTimeMillis(), base, remote)
                 val merged = SyncDoc.prune(SyncDoc.merge(SyncDoc.stamp(base, current, now), remote), now)
                 withContext(Dispatchers.Main) {
-                    if (settingsOn) applySettings(settings, merged)
+                    if (settingsOn || addonsOn) applySettings(settings, merged)
                     if (profileId != null) applyLiveTv(profileId, liveTv, merged)
                 }
                 driveFileId = if (merged != remote || remoteFile.id == null || remoteFile.others.isNotEmpty()) {
@@ -235,7 +271,7 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
 
     // region Settings
 
-    private fun currentSettings(): Map<String, Map<String, JsonElement>> {
+    private fun currentSettings(includeSettings: Boolean, includeAddons: Boolean): Map<String, Map<String, JsonElement>> {
         LiveTvTabSettings.ensureLoaded()
         AutoSyncPreferencesRepository.ensureLoaded()
         LibraryDisplaySettingsRepository.ensureLoaded()
@@ -248,7 +284,25 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
             if (PillNavRepository.isAvailable) put("pill_nav", JsonPrimitive(PillNavRepository.enabled.value))
             put("library_calendar", JsonPrimitive(LibraryDisplaySettingsRepository.uiState.value.calendarEnabled))
         }
-        return mapOf(SHARED to shared, MOBILE to mobile)
+        val sections = mutableMapOf<String, Map<String, JsonElement>>()
+        if (includeSettings) {
+            sections[SHARED] = shared
+            sections[MOBILE] = mobile
+        }
+        if (includeAddons) {
+            AddonRepository.initialize()
+            sections[ADDONS] = AddonRepository.uiState.value.addons
+                .filterNot { it.manifestUrl.startsWith("local://") }
+                .distinctBy { it.manifestUrl }
+                .mapIndexed { index, addon ->
+                    addon.manifestUrl to buildJsonObject {
+                        put("name", addon.userSetName ?: addon.manifest?.name.orEmpty())
+                        put("enabled", addon.enabled)
+                        put("order", index)
+                    }
+                }.toMap()
+        }
+        return sections
     }
 
     private fun applySettings(current: Map<String, Map<String, JsonElement>>, merged: SyncSections) {
@@ -264,6 +318,18 @@ internal object ReshapedSyncAndroid : ReshapedSyncController {
             ?.let(AutoSyncPreferencesRepository::setSyncToleranceMs)
         changed(MOBILE, "pill_nav")?.booleanOrNull?.let(PillNavRepository::setEnabled)
         changed(MOBILE, "library_calendar")?.booleanOrNull?.let(LibraryDisplaySettingsRepository::setCalendarEnabled)
+        if (ADDONS in current) {
+            val restored = SyncDoc.values(merged, ADDONS).mapNotNull { (url, value) ->
+                val item = value as? JsonObject ?: return@mapNotNull null
+                val enabled = (item["enabled"] as? JsonPrimitive)?.booleanOrNull ?: true
+                val order = (item["order"] as? JsonPrimitive)?.intOrNull ?: Int.MAX_VALUE
+                val name = (item["name"] as? JsonPrimitive)?.contentOrNull
+                SyncedAddon(url, name, enabled, order)
+            }
+            if (current[ADDONS].orEmpty() != SyncDoc.values(merged, ADDONS)) {
+                AddonRepository.applySyncedAddons(restored)
+            }
+        }
     }
 
     // endregion

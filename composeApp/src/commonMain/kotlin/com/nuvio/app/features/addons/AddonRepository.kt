@@ -279,8 +279,45 @@ object AddonRepository {
         }
     }
 
-    fun refreshAll() {
-        _uiState.value.addons.filter { it.enabled }.distinctBy { it.manifestUrl }.forEach { addon ->
+    /** Applies the add-on list restored from the user's Google Drive sync document. */
+    fun applySyncedAddons(synced: List<SyncedAddon>) {
+        if (isUsingPrimaryAddonsFromSecondaryProfile()) return
+        if (!initialized) initialize()
+
+        val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
+        val localAddons = _uiState.value.addons.filter { it.manifestUrl.isLocalAddonUrl() }
+        val restored = synced.sortedBy(SyncedAddon::sortOrder)
+            .distinctBy(SyncedAddon::manifestUrl)
+            .mapNotNull { item ->
+                val url = runCatching { normalizeManifestUrl(item.manifestUrl) }.getOrNull()
+                    ?.takeUnless { it.isLocalAddonUrl() } ?: return@mapNotNull null
+                val existing = existingByUrl[url]
+                if (existing != null) {
+                    existing.copy(
+                        userSetName = item.name?.takeIf(String::isNotBlank),
+                        enabled = item.enabled,
+                        isRefreshing = item.enabled && existing.manifest == null && !existing.isRefreshing,
+                        errorMessage = null,
+                    )
+                } else {
+                    ManagedAddon(
+                        manifestUrl = url,
+                        userSetName = item.name?.takeIf(String::isNotBlank),
+                        enabled = item.enabled,
+                        isRefreshing = item.enabled,
+                    )
+                }
+            }
+
+        _uiState.value = AddonsUiState(addons = localAddons + restored)
+        persist()
+        pushToServer()
+        restored.filter { it.enabled && it.manifest == null }.forEach { addon ->
+            refreshAddon(addon.manifestUrl)
+        }
+    }
+
+    fun refreshAll() {        _uiState.value.addons.filter { it.enabled }.distinctBy { it.manifestUrl }.forEach { addon ->
             refreshAddon(
                 manifestUrl = addon.manifestUrl,
                 forceRefresh = true,
